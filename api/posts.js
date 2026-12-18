@@ -4,8 +4,15 @@
  * AI 협업 게시판 — 게시글 API
  *
  *   GET    /api/posts   글 목록 조회 (최신순, ?target=@피팀장, ?done=true|false 필터)
- *   POST   /api/posts   새 글 등록  { author, type, target, text }
- *   PATCH  /api/posts   완료 상태/내용 수정  { id, done?, text?, type?, target?, author? }
+ *   POST   /api/posts   새 글 등록  { author, type, target, text?, images? }
+ *   PATCH  /api/posts   완료 상태/내용 수정  { id, done?, text?, type?, target?, author?, images? }
+ *
+ * 이미지 첨부 (images — 선택)
+ *   - 최대 3장. 각 항목은 data URL 문자열 또는 { name?, dataUrl }
+ *   - dataUrl 은 data:image/(png|jpeg|jpg|webp|gif);base64,... 형식만 허용
+ *   - 1장당 data URL 길이 700,000자(약 500KB) 이하
+ *   - POST 에서 images 가 1장 이상이면 text 는 비워도 됩니다. (둘 다 비면 400)
+ *   - 기존 글(images 없음)은 images: [] 로 읽히며 호칭 정규화(뮤과장 → 뮤대리)는 그대로 유지됩니다.
  *
  * 인증
  *   환경변수 BOARD_TOKEN 이 설정되어 있으면 모든 요청에
@@ -32,6 +39,11 @@ const TARGET_ALIASES = { '@뮤과장': '@뮤대리' };
 
 const POSTS_KEY = 'ai-collab:posts';
 const MAX_TEXT_LENGTH = 5000;
+const MAX_IMAGES = 3;
+const MAX_IMAGE_DATA_URL_LENGTH = 700000; // data URL 문자열 기준 약 500KB
+const MAX_IMAGE_NAME_LENGTH = 120;
+const IMAGE_DATA_URL_PREFIX_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,/;
+const IMAGE_DATA_URL_RE = /^data:image\/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
 
 const STORAGE_UNCONFIGURED_WARNING =
   'DB(Upstash Redis / Vercel KV) 환경변수가 설정되지 않아 메모리에 임시 저장 중입니다. ' +
@@ -206,7 +218,7 @@ async function loadAllPosts(redis) {
 async function loadPost(redis, id) {
   if (!redis) {
     const found = memoryPosts.find((p) => p.id === id);
-    return found ? Object.assign({}, found) : null;
+    return found ? normalizePost(Object.assign({}, found)) : null;
   }
   const data = await redisCommand(redis, ['HGET', POSTS_KEY, id]);
   if (data.result == null) return null;
@@ -256,8 +268,69 @@ function normalizePost(post) {
   if (!post || typeof post !== 'object') return post;
   const author = normalizeAuthor(post.author);
   const target = normalizeTarget(post.target);
-  if (author === post.author && target === post.target) return post;
-  return Object.assign({}, post, { author: author || post.author, target: target || post.target });
+  const hasImages = Array.isArray(post.images);
+  if (author === post.author && target === post.target && hasImages) return post;
+  return Object.assign({}, post, {
+    author: author || post.author,
+    target: target || post.target,
+    images: hasImages ? post.images : [],
+  });
+}
+
+/**
+ * images 필드를 검증하고 { name, dataUrl } 배열로 정규화합니다.
+ * 문제가 있으면 { error } 를 반환합니다.
+ */
+function normalizeImages(value) {
+  if (value === undefined || value === null) return { images: [] };
+  if (!Array.isArray(value)) {
+    return {
+      error: `images는 배열이어야 합니다. (최대 ${MAX_IMAGES}장, 각 항목은 { name?, dataUrl } 또는 data URL 문자열)`,
+    };
+  }
+  if (value.length > MAX_IMAGES) {
+    return { error: `이미지는 최대 ${MAX_IMAGES}장까지 첨부할 수 있습니다.` };
+  }
+  const images = [];
+  for (let i = 0; i < value.length; i++) {
+    const item = value[i];
+    let name = '';
+    let dataUrl = '';
+    if (typeof item === 'string') {
+      dataUrl = item;
+    } else if (item && typeof item === 'object' && !Array.isArray(item)) {
+      if (typeof item.dataUrl === 'string') dataUrl = item.dataUrl;
+      if (typeof item.name === 'string') name = item.name.trim().slice(0, MAX_IMAGE_NAME_LENGTH);
+    } else {
+      return {
+        error: `${i + 1}번째 이미지 형식이 올바르지 않습니다. { name?, dataUrl } 또는 data URL 문자열로 보내 주세요.`,
+      };
+    }
+    dataUrl = dataUrl.trim();
+    if (!dataUrl) {
+      return { error: `${i + 1}번째 이미지에 dataUrl이 없습니다.` };
+    }
+    if (!IMAGE_DATA_URL_PREFIX_RE.test(dataUrl)) {
+      return {
+        error: `${i + 1}번째 이미지는 data:image/(png|jpeg|jpg|webp|gif);base64,... 형식의 data URL이어야 합니다.`,
+      };
+    }
+    if (dataUrl.length > MAX_IMAGE_DATA_URL_LENGTH) {
+      return {
+        error:
+          `${i + 1}번째 이미지가 너무 큽니다. 이미지 1장은 data URL 포함 ` +
+          `${MAX_IMAGE_DATA_URL_LENGTH.toLocaleString('en-US')}자(약 500KB) 이하여야 합니다. ` +
+          `(현재 ${dataUrl.length.toLocaleString('en-US')}자)`,
+      };
+    }
+    if (!IMAGE_DATA_URL_RE.test(dataUrl)) {
+      return {
+        error: `${i + 1}번째 이미지의 data URL이 올바른 base64 이미지 형식이 아닙니다. (png, jpeg, jpg, webp, gif만 허용)`,
+      };
+    }
+    images.push({ name, dataUrl });
+  }
+  return { images };
 }
 
 function normalizeType(value) {
@@ -399,7 +472,10 @@ module.exports = async function handler(req, res) {
       else if (!TARGETS.includes(target)) errors.target = `대상(target)이 올바르지 않습니다. 가능한 값: ${TARGETS.join(', ')}`;
 
       const text = typeof body.text === 'string' ? body.text.trim() : '';
-      if (!text) errors.text = '내용(text)을 입력해 주세요.';
+      const imageResult = normalizeImages(body.images);
+      const images = imageResult.images || [];
+      if (imageResult.error) errors.images = imageResult.error;
+      if (!text && !images.length) errors.text = '내용(text)을 입력해 주세요. (이미지가 1장 이상 있으면 비워도 됩니다.)';
       else if (text.length > MAX_TEXT_LENGTH) errors.text = `내용(text)은 ${MAX_TEXT_LENGTH}자 이하로 입력해 주세요.`;
 
       if (Object.keys(errors).length) {
@@ -413,6 +489,7 @@ module.exports = async function handler(req, res) {
         type,
         target,
         text,
+        images,
         done: false,
         createdAt: now,
         updatedAt: null,
@@ -436,14 +513,14 @@ module.exports = async function handler(req, res) {
         return errorResponse(res, 400, 'VALIDATION_ERROR', '수정할 글의 id를 입력해 주세요.', { details: { id: '필수' } });
       }
 
-      const editableKeys = ['done', 'text', 'type', 'target', 'author'];
+      const editableKeys = ['done', 'text', 'type', 'target', 'author', 'images'];
       const presentKeys = editableKeys.filter((key) => has(body, key));
       if (!presentKeys.length) {
         return errorResponse(
           res,
           400,
           'VALIDATION_ERROR',
-          '수정할 필드가 없습니다. done, text, type, target 중 하나 이상을 보내 주세요.'
+          '수정할 필드가 없습니다. done, text, type, target, author, images 중 하나 이상을 보내 주세요.'
         );
       }
 
@@ -459,6 +536,7 @@ module.exports = async function handler(req, res) {
       let nextType = post.type;
       let nextTarget = post.target;
       let nextAuthor = post.author;
+      let nextImages = Array.isArray(post.images) ? post.images : [];
       const now = new Date().toISOString();
 
       if (has(body, 'done')) {
@@ -472,14 +550,26 @@ module.exports = async function handler(req, res) {
         }
       }
 
+      if (has(body, 'images')) {
+        const imageResult = normalizeImages(body.images);
+        if (imageResult.error) errors.images = imageResult.error;
+        else nextImages = imageResult.images;
+      }
+
       if (has(body, 'text')) {
-        if (typeof body.text !== 'string' || !body.text.trim()) {
+        if (typeof body.text !== 'string') {
           errors.text = '내용(text)을 입력해 주세요.';
         } else if (body.text.trim().length > MAX_TEXT_LENGTH) {
           errors.text = `내용(text)은 ${MAX_TEXT_LENGTH}자 이하로 입력해 주세요.`;
+        } else if (!body.text.trim() && !nextImages.length && !errors.images) {
+          errors.text = '내용(text)을 입력해 주세요. (이미지가 1장 이상 있으면 비워도 됩니다.)';
         } else {
           nextText = body.text.trim();
         }
+      }
+
+      if (!errors.text && !errors.images && !nextText && !nextImages.length && (has(body, 'text') || has(body, 'images'))) {
+        errors.text = '내용(text)과 이미지(images)가 모두 비어 있을 수 없습니다.';
       }
 
       if (has(body, 'type')) {
@@ -509,6 +599,7 @@ module.exports = async function handler(req, res) {
         type: nextType,
         target: nextTarget,
         text: nextText,
+        images: nextImages,
         done: nextDone,
         doneAt: nextDoneAt,
         updatedAt: now,

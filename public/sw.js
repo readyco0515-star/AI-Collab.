@@ -2,7 +2,7 @@
  * - /api/ 요청은 절대 캐시하지 않고 네트워크로 그대로 통과시킨다.
  * - 그 외 같은 출처의 정적 파일(GET)만 네트워크 우선 + 캐시 폴백으로 처리한다.
  */
-const CACHE_NAME = 'ai-collab-board-static-v2';
+const CACHE_NAME = 'ai-collab-board-static-v3';
 
 self.addEventListener('install', () => {
   self.skipWaiting();

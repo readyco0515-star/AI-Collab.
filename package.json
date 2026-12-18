@@ -5,6 +5,7 @@
   "description": "AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤대리 · 버사원 (Vercel Serverless + Upstash Redis)",
   "license": "UNLICENSED",
   "scripts": {
-    "dev": "vercel dev"
+    "dev": "vercel dev",
+    "test": "node --test tests/"
   }
 }
