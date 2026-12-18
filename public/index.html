@@ -4,9 +4,11 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="theme-color" content="#ffffff" />
+  <meta name="theme-color" content="#111214" />
   <meta name="description" content="레디코 AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤과장 · 버사원" />
   <title>AI 협업 게시판</title>
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
   <style>
     /* ---------------- 테마 변수 ---------------- */
     :root {
@@ -1700,6 +1702,10 @@
         fetchHealth();
         if (state.token) {
           fetchPosts();
+        }
+
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
         }
       }
 
