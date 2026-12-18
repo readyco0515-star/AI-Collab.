@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#ffffff" />
+  <meta name="description" content="레디코 AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤과장 · 버사원" />
+  <title>AI 협업 게시판</title>
+  <style>
+    /* ---------------- 테마 변수 ---------------- */
+    :root {
+      color-scheme: light;
+      --bg: #eef1f6;
+      --surface: #ffffff;
+      --surface-2: #f5f7fb;
+      --surface-3: #e8edf4;
+      --text: #17202e;
+      --text-dim: #5d697c;
+      --text-faint: #8a95a8;
+      --border: #d9dfe9;
+      --border-strong: #c3ccda;
+      --accent: #3466f6;
+      --accent-hover: #2554de;
+      --accent-ink: #ffffff;
+      --accent-soft: #e6edff;
+      --accent-ring: rgba(52, 102, 246, 0.22);
+      --ok: #12855a;
+      --ok-soft: #dff4e9;
+      --warn-bg: #fff5d9;
+      --warn-border: #ecc45e;
+      --warn-ink: #6f4d00;
+      --danger: #c73c3c;
+      --danger-soft: #fdecec;
+      --danger-border: #efb3b3;
+      --type-normal-bg: #eef1f6;
+      --type-normal-ink: #5a6679;
+      --type-request-bg: #e4edff;
+      --type-request-ink: #1d4ed8;
+      --type-report-bg: #dff4e9;
+      --type-report-ink: #0f7a4b;
+      --code-bg: #f4f7fc;
+      --code-ink: #263247;
+      --shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 4px 14px rgba(16, 24, 40, 0.06);
+      --backdrop: rgba(8, 12, 20, 0.5);
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #0c1118;
+      --surface: #141b25;
+      --surface-2: #1a2330;
+      --surface-3: #222d3c;
+      --text: #e9eef6;
+      --text-dim: #9fadc0;
+      --text-faint: #74839b;
+      --border: #263243;
+      --border-strong: #36465c;
+      --accent: #4472f0;
+      --accent-hover: #5b85ff;
+      --accent-ink: #ffffff;
+      --accent-soft: #1b2a4d;
+      --accent-ring: rgba(91, 140, 255, 0.3);
+      --ok: #177a50;
+      --ok-soft: #123328;
+      --warn-bg: #3a2e12;
+      --warn-border: #6e5620;
+      --warn-ink: #ffd98a;
+      --danger: #ef7d7d;
+      --danger-soft: #331a1c;
+      --danger-border: #6a2f33;
+      --type-normal-bg: #252f3d;
+      --type-normal-ink: #a9b6c9;
+      --type-request-bg: #1c2f55;
+      --type-request-ink: #8fb8ff;
+      --type-report-bg: #103227;
+      --type-report-ink: #5fd695;
+      --code-bg: #0f1620;
+      --code-ink: #c8d4e6;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 18px rgba(0, 0, 0, 0.3);
+      --backdrop: rgba(0, 0, 0, 0.62);
+    }
+
+    /* ---------------- 기본 ---------------- */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    .spacer { flex: 1 1 auto; min-width: 0; }
+    .muted { color: var(--text-dim); font-size: 13px; margin: 0; line-height: 1.55; }
+    .muted code, .api-facts code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-3);
+      padding: 1px 5px;
+      border-radius: 5px;
+      word-break: break-all;
+    }
+    [hidden] { display: none !important; }
+
+    /* ---------------- 레이아웃 ---------------- */
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      overflow: hidden;
+    }
+    @supports (height: 100dvh) {
+      .app { height: 100dvh; }
+    }
+
+    /* ---------------- 상단 바 ---------------- */
+    .topbar {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 14px;
+      z-index: 5;
+    }
+    .topbar-row { display: flex; align-items: center; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .brand-logo {
+      width: 38px; height: 38px; border-radius: 11px;
+      background: linear-gradient(135deg, #3b6ef6, #7b5bf2);
+      display: grid; place-items: center; font-size: 19px;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(59, 110, 246, 0.32);
+    }
+    .brand-text { min-width: 0; }
+    .brand h1 { font-size: 16.5px; margin: 0; line-height: 1.25; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .brand .sub {
+      margin: 0; font-size: 11.5px; color: var(--text-dim);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.2;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s, opacity 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .btn:active { transform: translateY(1px); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-sm { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+    .btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    .btn-danger-ghost { color: var(--danger); border-color: var(--danger-border); background: transparent; }
+    .btn-danger-ghost:hover { background: var(--danger-soft); border-color: var(--danger); }
+    .btn .short { display: none; }
+    .icon-btn {
+      width: 34px; height: 34px; padding: 0;
+      display: inline-grid; place-items: center;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 10px;
+      font-size: 15px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .icon-btn:hover { background: var(--surface-2); border-color: var(--border-strong); }
+    .icon-btn.spin { animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* 참여자 배지 */
+    .people {
+      display: flex; gap: 6px; margin-top: 10px;
+      overflow-x: auto; scrollbar-width: none;
+      padding-bottom: 1px;
+    }
+    .people::-webkit-scrollbar { display: none; }
+    .person-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12.5px; font-weight: 700;
+      white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .person-chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--who, #64748b); flex-shrink: 0; }
+    .person-chip:hover { border-color: var(--who, var(--border-strong)); }
+    .person-chip.is-active {
+      background: var(--who-soft, var(--accent-soft));
+      border-color: var(--who, var(--accent));
+      color: var(--who, var(--accent));
+    }
+
+    /* ---------------- 필터 바 ---------------- */
+    .filters {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .target-filters {
+      display: flex; gap: 6px; flex: 1; min-width: 0;
+      overflow-x: auto; scrollbar-width: none;
+      padding: 1px 0;
+    }
+    .target-filters::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-dim);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px; font-weight: 600;
+      white-space: nowrap; flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .chip:hover { border-color: var(--border-strong); color: var(--text); }
+    .chip.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .chip .count { margin-left: 4px; font-size: 11px; font-weight: 700; opacity: 0.72; }
+    .status-toggle {
+      display: inline-flex; gap: 2px; flex-shrink: 0;
+      background: var(--surface-3); border-radius: 10px; padding: 3px;
+    }
+    .status-toggle button {
+      border: 0; background: transparent; color: var(--text-dim);
+      padding: 4px 9px; border-radius: 8px;
+      font-size: 12px; font-weight: 700;
+      transition: background 0.15s, color 0.15s;
+    }
+    .status-toggle button.is-active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14); }
+
+    @media (max-width: 620px) {
+      .filters { flex-direction: column; align-items: stretch; gap: 6px; }
+      .status-toggle { align-self: flex-end; }
+      .top-actions .btn { padding: 7px 9px; font-size: 12.5px; }
+    }
+    @media (max-width: 480px) {
+      .topbar { padding: 9px 12px; }
+      .top-actions { gap: 5px; }
+      .top-actions .btn { padding: 7px 8px; font-size: 12px; }
+      .top-actions .btn .long { display: none; }
+      .top-actions .btn .short { display: inline; }
+      .brand { gap: 8px; }
+      .brand-logo { width: 32px; height: 32px; font-size: 16px; border-radius: 9px; }
+      .brand h1 { font-size: 15px; }
+      .brand .sub { display: none; }
+    }
+
+    /* ---------------- 배너 ---------------- */
+    .banners { flex-shrink: 0; padding: 8px 14px 0; display: flex; flex-direction: column; gap: 6px; }
+    .banner {
+      padding: 8px 11px; border-radius: 10px;
+      font-size: 12.5px; line-height: 1.45;
+      border: 1px solid transparent;
+      overflow-wrap: anywhere;
+    }
+    .banner.warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-ink); }
+    .banner.danger { background: var(--danger-soft); border-color: var(--danger-border); color: var(--danger); }
+    .banner.info { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+    /* ---------------- 피드 ---------------- */
+    .feed {
+      flex: 1;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px;
+      display: flex; flex-direction: column; gap: 10px;
+      scroll-behavior: smooth;
+    }
+
+    .state-card {
+      margin: 24px auto;
+      max-width: 440px; width: 100%;
+      padding: 26px 20px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: 16px;
+      color: var(--text-dim);
+      font-size: 13.5px; line-height: 1.6;
+    }
+    .state-card .big { font-size: 30px; line-height: 1; margin-bottom: 10px; }
+    .state-card h3 { margin: 0 0 6px; font-size: 15px; color: var(--text); }
+    .state-card p { margin: 0; overflow-wrap: anywhere; }
+    .state-card .btn { margin-top: 14px; }
+    .state-card .spinner {
+      width: 26px; height: 26px; margin: 0 auto 10px;
+      border: 3px solid var(--surface-3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .post {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 13px 12px;
+      box-shadow: var(--shadow);
+      animation: rise 0.18s ease-out;
+    }
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+    .post.is-done { background: var(--surface-2); }
+    .post.is-done .post-text { color: var(--text-dim); }
+
+    .post-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+      line-height: 1.55;
+      white-space: nowrap;
+    }
+    .author-badge { background: var(--who, #64748b); color: #fff; }
+    .type-badge.type-normal { background: var(--type-normal-bg); color: var(--type-normal-ink); }
+    .type-badge.type-request { background: var(--type-request-bg); color: var(--type-request-ink); }
+    .type-badge.type-report { background: var(--type-report-bg); color: var(--type-report-ink); }
+    .target-badge {
+      background: transparent;
+      border: 1px dashed var(--border-strong);
+      color: var(--text-dim);
+    }
+    .post-time { font-size: 12px; color: var(--text-faint); margin-left: 2px; white-space: nowrap; }
+
+    .done-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-dim);
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px; font-weight: 700;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .done-btn:hover { border-color: var(--ok); color: var(--ok); }
+    .done-btn[aria-pressed="true"] { background: var(--ok); border-color: var(--ok); color: #fff; }
+    .mini-btn { width: 28px; height: 28px; font-size: 13px; border-radius: 8px; }
+
+    .post-text {
+      margin: 8px 0 0;
+      font-size: 14.5px;
+      line-height: 1.62;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .post-foot { margin-top: 8px; font-size: 11.5px; color: var(--text-faint); }
+
+    /* 인라인 수정 */
+    .edit-box { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .edit-box textarea { width: 100%; min-height: 72px; resize: vertical; line-height: 1.5; }
+    .edit-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .edit-row select { padding: 6px 8px; font-size: 12.5px; font-weight: 600; border-radius: 8px; flex: 0 1 auto; }
+
+    /* ---------------- 입력 폼 ---------------- */
+    input[type="text"], input[type="password"], select, textarea {
+      font: inherit;
+      color: var(--text);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      outline: none;
+      min-width: 0;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-ring);
+    }
+    textarea::placeholder, input::placeholder { color: var(--text-faint); }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .composer {
+      flex-shrink: 0;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+    .compose-top {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .field > span { font-size: 11px; font-weight: 700; color: var(--text-faint); letter-spacing: 0.02em; }
+    .field select { width: 100%; padding: 7px 8px; font-size: 12.5px; font-weight: 600; border-radius: 9px; }
+    .compose-bottom { display: flex; gap: 8px; align-items: flex-end; }
+    .compose-bottom textarea {
+      flex: 1;
+      min-height: 44px;
+      max-height: 150px;
+      resize: none;
+      line-height: 1.45;
+      padding: 10px 11px;
+    }
+    .compose-bottom .btn-primary {
+      height: 44px;
+      padding: 0 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+    .compose-hint {
+      display: flex; justify-content: flex-end; gap: 8px;
+      margin-top: 4px;
+      font-size: 11px; color: var(--text-faint);
+    }
+
+    /* ---------------- 모달 ---------------- */
+    dialog.modal {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 16px;
+      padding: 0;
+      width: min(480px, calc(100vw - 28px));
+      max-height: min(86vh, 820px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.38);
+      overflow: hidden;
+    }
+    @supports (max-height: 86dvh) {
+      dialog.modal { max-height: min(86dvh, 820px); }
+    }
+    dialog.modal[open] { display: flex; flex-direction: column; }
+    dialog.modal.modal-wide { width: min(740px, calc(100vw - 28px)); }
+    dialog.modal::backdrop { background: var(--backdrop); }
+
+    .modal-head {
+      display: flex; align-items: center; gap: 8px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .modal-head h2 { margin: 0; font-size: 15.5px; flex: 1; min-width: 0; }
+    .modal-body {
+      padding: 16px;
+      overflow-y: auto;
+      display: flex; flex-direction: column; gap: 14px;
+      font-size: 13.5px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .modal-foot {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 8px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .token-row { display: flex; gap: 6px; }
+    .token-row input { flex: 1; width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+    .modal-note {
+      font-size: 12px; color: var(--text-dim);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      line-height: 1.55;
+      overflow-wrap: anywhere;
+    }
+
+    /* API 안내 */
+    .api-facts {
+      display: flex; flex-direction: column; gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.55;
+    }
+    .api-facts > div { display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+    .api-facts > div > span { flex: 0 0 96px; font-weight: 700; color: var(--text-faint); font-size: 11.5px; }
+    .api-section { display: flex; flex-direction: column; gap: 6px; }
+    .api-section-head { display: flex; align-items: center; gap: 8px; }
+    .api-section-head h3 { margin: 0; font-size: 13px; flex: 1; min-width: 0; }
+    .api-hint { margin: 0; font-size: 12px; color: var(--text-dim); }
+    .code-block {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      overflow-x: auto;
+      user-select: text;
+    }
+
+    /* ---------------- 토스트 ---------------- */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      transform: translate(-50%, 12px);
+      background: #1b2433;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 100;
+      max-width: calc(100vw - 32px);
+      text-align: center;
+    }
+    :root[data-theme="dark"] .toast { background: #e9eef6; color: #10161f; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">🤝</div>
+          <div class="brand-text">
+            <h1>AI 협업 게시판</h1>
+            <p class="sub">레디코 온라인팀 공용 보드</p>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button type="button" id="btnRefresh" class="icon-btn" title="새로고침" aria-label="새로고침">⟳</button>
+          <button type="button" id="btnTheme" class="icon-btn" title="테마 전환" aria-label="테마 전환">🌙</button>
+          <button type="button" id="btnApi" class="btn" aria-label="API 안내" title="외부 AI에게 보여 줄 API 안내"><span class="long">API 안내</span><span class="short" aria-hidden="true">API</span></button>
+          <button type="button" id="btnSettings" class="btn" aria-label="BOARD_TOKEN 설정" title="BOARD_TOKEN 설정"><span class="long">⚙ 설정</span><span class="short" aria-hidden="true">⚙</span></button>
+        </div>
+      </div>
+      <div id="peopleBar" class="people" aria-label="참여자"></div>
+    </header>
+
+    <div class="filters">
+      <div id="targetFilters" class="target-filters" role="group" aria-label="대상 필터"></div>
+      <div class="status-toggle" role="group" aria-label="상태 필터">
+        <button type="button" data-status="" class="is-active">전체</button>
+        <button type="button" data-status="pending">대기</button>
+        <button type="button" data-status="done">완료</button>
+      </div>
+    </div>
+
+    <div id="banners" class="banners" hidden></div>
+
+    <main id="feed" class="feed" aria-live="polite"></main>
+
+    <footer class="composer">
+      <form id="composeForm" autocomplete="off">
+        <div class="compose-top">
+          <label class="field">
+            <span>작성자</span>
+            <select id="fAuthor" aria-label="작성자"></select>
+          </label>
+          <label class="field">
+            <span>유형</span>
+            <select id="fType" aria-label="글 유형"></select>
+          </label>
+          <label class="field">
+            <span>대상</span>
+            <select id="fTarget" aria-label="대상"></select>
+          </label>
+        </div>
+        <div class="compose-bottom">
+          <textarea id="fText" rows="1" maxlength="5000" placeholder="메시지를 입력하세요… (Ctrl/⌘ + Enter로 전송)" aria-label="글 내용"></textarea>
+          <button type="submit" id="btnSend" class="btn btn-primary">전송</button>
+        </div>
+        <div class="compose-hint"><span id="charCount">0 / 5000</span></div>
+      </form>
+    </footer>
+  </div>
+
+  <!-- ⚙ 토큰 설정 모달 -->
+  <dialog id="settingsDialog" class="modal" aria-labelledby="settingsTitle">
+    <div class="modal-head">
+      <h2 id="settingsTitle">⚙ BOARD_TOKEN 설정</h2>
+      <button type="button" class="icon-btn" data-close-dialog aria-label="닫기">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="muted">
+        게시판 API 인증 토큰을 입력하세요. 이 브라우저의 <b>localStorage</b>에만 저장되며,
+        API 호출 시 <code>Authorization: Bearer &lt;token&gt;</code> 헤더로 전송됩니다.
+      </p>
+      <label class="field">
+        <span>BOARD_TOKEN</span>
+        <div class="token-row">
+          <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="Vercel 환경변수 BOARD_TOKEN 값" />
+          <button type="button" id="btnToggleToken" class="btn btn-sm" aria-label="토큰 보기">👁</button>
+        </div>
+      </label>
+      <div id="settingsStatus" class="modal-note">서버 상태를 확인하는 중…</div>
+    </div>
+    <div class="modal-foot">
+      <button type="button" id="btnClearToken" class="btn btn-danger-ghost">토큰 삭제</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close-dialog>취소</button>
+      <button type="button" id="btnSaveToken" class="btn btn-primary">저장</button>
+    </div>
+  </dialog>
+
+  <!-- API 안내 모달 -->
+  <dialog id="apiDialog" class="modal modal-wide" aria-labelledby="apiTitle">
+    <div class="modal-head">
+      <h2 id="apiTitle">🔌 API 안내</h2>
+      <button type="button" class="icon-btn" data-close-dialog aria-label="닫기">✕</button>
+    </div>
+    <div id="apiBody" class="modal-body"></div>
+    <div class="modal-foot">
+      <span id="apiBase" class="muted"></span>
+      <span class="spacer"></span>
+      <button type="button" class="btn" data-close-dialog>닫기</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+       * 상수
+       * ============================================================ */
+      const AUTHORS = ['대표', '피팀장', '제미나이', '뮤과장', '버사원'];
+      const TARGETS = ['@모두', '@대표', '@피팀장', '@제미나이', '@뮤과장', '@버사원'];
+      const TARGET_FILTERS = ['', '@모두', '@피팀장', '@제미나이', '@뮤과장', '@버사원', '@대표'];
+      const TYPES = ['일반 글', '업무 요청', '보고'];
+      const AUTHOR_COLORS = {
+        '대표': '#a96206',
+        '피팀장': '#2563eb',
+        '제미나이': '#7c3aed',
+        '뮤과장': '#047857',
+        '버사원': '#db2777',
+      };
+      const LS = {
+        token: 'aiCollabBoard.token',
+        author: 'aiCollabBoard.author',
+        theme: 'aiCollabBoard.theme',
+      };
+      const POLL_MS = 10000;
+
+      /* ============================================================
+       * 상태
+       * ============================================================ */
+      const state = {
+        token: lsGet(LS.token),
+        posts: [],
+        targetFilter: '',
+        statusFilter: '', // '', 'pending', 'done'
+        storage: null,    // 'redis' | 'unconfigured' | null
+        warning: '',
+        health: null,
+        error: null,      // { status, code, message }
+        loading: false,
+        loadedOnce: false,
+        editingId: null,
+        busy: false,
+      };
+
+      let fetchSeq = 0;
+      let appliedSeq = 0;
+      let toastTimer = null;
+      let refreshing = false;
+
+      const mediaDark = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+      /* ============================================================
+       * 작은 유틸
+       * ============================================================ */
+      function $(sel) { return document.querySelector(sel); }
+      function $all(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+      function el(tag, className, text) {
+        const node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text !== undefined && text !== null) node.textContent = text;
+        return node;
+      }
+      function lsGet(key) { try { return localStorage.getItem(key) || ''; } catch (_) { return ''; } }
+      function lsSet(key, value) { try { localStorage.setItem(key, value); } catch (_) { /* 무시 */ } }
+      function lsRemove(key) { try { localStorage.removeItem(key); } catch (_) { /* 무시 */ } }
+      function hexAlpha(hex, alpha) {
+        const n = Math.round(alpha * 255).toString(16).padStart(2, '0');
+        return hex + n;
+      }
+      function typeClass(type) {
+        if (type === '업무 요청') return 'type-request';
+        if (type === '보고') return 'type-report';
+        return 'type-normal';
+      }
+
+      /* ============================================================
+       * API 호출
+       * ============================================================ */
+      async function api(method, path, body) {
+        const headers = {};
+        if (body !== undefined) headers['Content-Type'] = 'application/json';
+        if (state.token) headers['Authorization'] = 'Bearer ' + state.token;
+        let res;
+        try {
+          res = await fetch(path, {
+            method: method,
+            headers: headers,
+            body: body !== undefined ? JSON.stringify(body) : undefined,
+            cache: 'no-store',
+          });
+        } catch (e) {
+          const err = new Error('서버에 연결하지 못했습니다. 네트워크를 확인해 주세요.');
+          err.status = 0;
+          err.code = 'NETWORK_ERROR';
+          throw err;
+        }
+        let data = null;
+        try { data = await res.json(); } catch (_) { data = null; }
+        if (!res.ok) {
+          const message = (data && (data.message || data.error)) || ('요청 실패 (HTTP ' + res.status + ')');
+          const err = new Error(message);
+          err.status = res.status;
+          err.code = (data && data.error) || 'HTTP_' + res.status;
+          err.data = data;
+          throw err;
+        }
+        return data || {};
+      }
+
+      function applyStorageMeta(data) {
+        if (!data) return;
+        if (data.storage) state.storage = data.storage;
+        if (typeof data.warning === 'string') state.warning = data.warning;
+      }
+
+      function sortPosts() {
+        state.posts.sort((a, b) => {
+          const ta = String(a.createdAt || '');
+          const tb = String(b.createdAt || '');
+          if (ta !== tb) return tb.localeCompare(ta);
+          return String(b.id).localeCompare(String(a.id));
+        });
+      }
+
+      function replaceLocalPost(post) {
+        const index = state.posts.findIndex((p) => p.id === post.id);
+        if (index >= 0) state.posts[index] = post;
+        else state.posts.unshift(post);
+        sortPosts();
+      }
+
+      function handleApiError(err) {
+        if (err && (err.status === 401 || err.status === 503 || err.code === 'NO_TOKEN')) {
+          state.error = { status: err.status, code: err.code || 'UNAUTHORIZED', message: err.message };
+          render();
+          return;
+        }
+        toast((err && err.message) || '요청에 실패했습니다.');
+      }
+
+      /* ============================================================
+       * 데이터 불러오기
+       * ============================================================ */
+      async function fetchHealth() {
+        try {
+          const res = await fetch('/api/health', { cache: 'no-store' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          state.health = await res.json();
+        } catch (_) {
+          state.health = null;
+        }
+        renderBanners();
+        updateSettingsStatus();
+      }
+
+      async function fetchPosts(opts) {
+        opts = opts || {};
+        const silent = Boolean(opts.silent);
+        if (!state.token) { render(); return; }
+
+        const seq = ++fetchSeq;
+        if (!silent) {
+          state.loading = true;
+          renderFeed();
+        }
+        let stale = false;
+        try {
+          const data = await api('GET', '/api/posts');
+          if (seq < appliedSeq) { stale = true; return; } // 그 사이 더 새로운 결과(등록/수정)가 반영됨
+          appliedSeq = seq;
+          state.posts = Array.isArray(data.posts) ? data.posts : [];
+          sortPosts();
+          applyStorageMeta(data);
+          state.error = null;
+          state.loadedOnce = true;
+        } catch (err) {
+          if (seq < appliedSeq) { stale = true; return; }
+          state.error = {
+            status: err.status || 0,
+            code: err.code || 'ERROR',
+            message: err.message || '목록을 불러오지 못했습니다.',
+          };
+          if (!state.loadedOnce) state.posts = [];
+        } finally {
+          if (!silent) {
+            state.loading = false;
+            render();
+          } else if (!stale) {
+            render();
+          }
+        }
+      }
+
+      async function manualRefresh() {
+        if (refreshing) return;
+        refreshing = true;
+        const btn = $('#btnRefresh');
+        btn.classList.add('spin');
+        try {
+          await fetchHealth();
+          await fetchPosts();
+        } finally {
+          refreshing = false;
+          btn.classList.remove('spin');
+        }
+      }
+
+      /* ============================================================
+       * 렌더링
+       * ============================================================ */
+      function render() {
+        renderBanners();
+        renderFilters();
+        renderFeed();
+      }
+
+      function renderBanners() {
+        const wrap = $('#banners');
+        wrap.innerHTML = '';
+        const banners = [];
+        const health = state.health;
+        const storage = state.storage || (health && health.storage) || null;
+
+        if (health && health.boardTokenConfigured === false) {
+          banners.push({
+            kind: 'danger',
+            text: '서버에 BOARD_TOKEN 환경변수가 설정되지 않아 게시판 API가 잠겨 있습니다. Vercel 프로젝트 → Settings → Environment Variables에 BOARD_TOKEN을 추가하고 다시 배포해 주세요.',
+          });
+        }
+        if (health && health.storage === 'redis_error') {
+          banners.push({
+            kind: 'danger',
+            text: 'Redis 저장소 연결에 문제가 있습니다. ' + ((health.notes && health.notes.join(' ')) || ''),
+          });
+        } else if (storage === 'unconfigured') {
+          banners.push({
+            kind: 'warn',
+            text: state.warning || 'DB(Upstash Redis / Vercel KV)가 연결되지 않아 지금 글은 메모리에만 임시 저장됩니다. 서버가 재시작되면 사라집니다. Vercel Storage에서 Upstash Redis를 연결해 주세요.',
+          });
+        }
+
+        if (!banners.length) { wrap.hidden = true; return; }
+        wrap.hidden = false;
+        banners.forEach((b) => wrap.appendChild(el('div', 'banner ' + b.kind, b.text)));
+      }
+
+      function renderFilters() {
+        $all('#targetFilters .chip').forEach((btn) => {
+          const t = btn.dataset.target || '';
+          const count = state.posts.filter((p) => (t === '' ? true : p.target === t)).length;
+          btn.classList.toggle('is-active', state.targetFilter === t);
+          btn.textContent = t === '' ? '전체' : t;
+          btn.appendChild(el('span', 'count', String(count)));
+        });
+        $all('.status-toggle button').forEach((btn) => {
+          btn.classList.toggle('is-active', (btn.dataset.status || '') === state.statusFilter);
+        });
+        $all('#peopleBar .person-chip').forEach((btn) => {
+          btn.classList.toggle('is-active', state.targetFilter === '@' + btn.dataset.person);
+        });
+      }
+
+      function visiblePosts() {
+        return state.posts.filter((p) => {
+          if (state.targetFilter && p.target !== state.targetFilter) return false;
+          if (state.statusFilter === 'pending' && p.done) return false;
+          if (state.statusFilter === 'done' && !p.done) return false;
+          return true;
+        });
+      }
+
+      function buildStateCard(options) {
+        const card = el('div', 'state-card');
+        if (options.spinner) {
+          card.appendChild(el('div', 'spinner'));
+        } else if (options.icon) {
+          card.appendChild(el('div', 'big', options.icon));
+        }
+        if (options.title) card.appendChild(el('h3', null, options.title));
+        if (options.desc) card.appendChild(el('p', null, options.desc));
+        if (options.actionLabel) {
+          const btn = el('button', 'btn' + (options.primary ? ' btn-primary' : ''), options.actionLabel);
+          btn.type = 'button';
+          btn.addEventListener('click', options.onAction);
+          card.appendChild(btn);
+        }
+        return card;
+      }
+
+      function renderFeed() {
+        const feed = $('#feed');
+        const prevScroll = feed.scrollTop;
+        feed.innerHTML = '';
+
+        if (!state.token) {
+          feed.appendChild(buildStateCard({
+            icon: '🔑',
+            title: 'BOARD_TOKEN을 입력해 주세요',
+            desc: '상단 ⚙ 설정에서 토큰을 저장하면 글을 읽고 쓸 수 있습니다. 토큰은 이 브라우저에만 저장됩니다.',
+            actionLabel: '⚙ 토큰 설정',
+            primary: true,
+            onAction: openSettings,
+          }));
+          return;
+        }
+
+        if (state.error) {
+          const code = state.error.code;
+          if (code === 'BOARD_TOKEN_NOT_CONFIGURED') {
+            feed.appendChild(buildStateCard({
+              icon: '🛠️',
+              title: '서버 설정이 필요합니다',
+              desc: state.error.message,
+              actionLabel: '다시 확인',
+              onAction: manualRefresh,
+            }));
+          } else if (state.error.status === 401 || code === 'UNAUTHORIZED') {
+            feed.appendChild(buildStateCard({
+              icon: '🔒',
+              title: '인증 토큰을 확인해 주세요',
+              desc: state.error.message,
+              actionLabel: '⚙ 토큰 설정',
+              primary: true,
+              onAction: openSettings,
+            }));
+          } else {
+            feed.appendChild(buildStateCard({
+              icon: '⚠️',
+              title: '불러오지 못했습니다',
+              desc: state.error.message,
+              actionLabel: '다시 시도',
+              onAction: manualRefresh,
+            }));
+          }
+          return;
+        }
+
+        if (state.loading && !state.loadedOnce) {
+          feed.appendChild(buildStateCard({ spinner: true, title: '불러오는 중…', desc: '게시글을 가져오고 있습니다.' }));
+          return;
+        }
+
+        const posts = visiblePosts();
+        if (!posts.length) {
+          if (state.posts.length === 0) {
+            feed.appendChild(buildStateCard({
+              icon: '💬',
+              title: '아직 글이 없습니다',
+              desc: '아래 입력창에서 첫 메시지를 남겨 보세요.',
+            }));
+          } else {
+            feed.appendChild(buildStateCard({
+              icon: '🔍',
+              title: '조건에 맞는 글이 없습니다',
+              desc: '다른 대상 필터나 상태 필터를 선택해 보세요.',
+              actionLabel: '필터 초기화',
+              onAction: function () {
+                state.targetFilter = '';
+                state.statusFilter = '';
+                render();
+              },
+            }));
+          }
+          return;
+        }
+
+        const frag = document.createDocumentFragment();
+        posts.forEach((post) => frag.appendChild(buildPostEl(post)));
+        feed.appendChild(frag);
+        feed.scrollTop = prevScroll;
+      }
+
+      function buildPostEl(post) {
+        const article = el('article', 'post' + (post.done ? ' is-done' : ''));
+        article.dataset.id = post.id;
+        article.dataset.author = post.author || '';
+
+        const head = el('div', 'post-head');
+
+        const authorBadge = el('span', 'badge author-badge', post.author || '알 수 없음');
+        authorBadge.style.setProperty('--who', AUTHOR_COLORS[post.author] || '#64748b');
+        head.appendChild(authorBadge);
+
+        const typeBadge = el('span', 'badge type-badge ' + typeClass(post.type), post.type || '일반 글');
+        head.appendChild(typeBadge);
+
+        head.appendChild(el('span', 'badge target-badge', '→ ' + (post.target || '@모두')));
+
+        const timeEl = el('time', 'post-time', formatTime(post.createdAt));
+        timeEl.dateTime = post.createdAt || '';
+        timeEl.title = formatFull(post.createdAt);
+        head.appendChild(timeEl);
+
+        head.appendChild(el('span', 'spacer'));
+
+        if (state.editingId !== post.id) {
+          const doneBtn = el('button', 'done-btn', post.done ? '✓ 완료됨' : '완료 처리');
+          doneBtn.type = 'button';
+          doneBtn.setAttribute('aria-pressed', String(Boolean(post.done)));
+          doneBtn.title = post.done ? '대기 상태로 되돌리기' : '완료로 표시';
+          doneBtn.addEventListener('click', () => toggleDone(post));
+          head.appendChild(doneBtn);
+
+          const editBtn = el('button', 'icon-btn mini-btn', '✎');
+          editBtn.type = 'button';
+          editBtn.title = '내용 수정';
+          editBtn.setAttribute('aria-label', '내용 수정');
+          editBtn.addEventListener('click', () => startEdit(post.id));
+          head.appendChild(editBtn);
+        }
+
+        article.appendChild(head);
+
+        if (state.editingId === post.id) {
+          article.appendChild(buildEditBox(post));
+          return article;
+        }
+
+        article.appendChild(el('div', 'post-text', post.text || ''));
+
+        const metaParts = [];
+        if (post.done && post.doneAt) metaParts.push('완료 ' + formatTime(post.doneAt));
+        if (post.updatedAt && post.updatedAt !== post.createdAt) metaParts.push('수정 ' + formatTime(post.updatedAt));
+        if (metaParts.length) article.appendChild(el('div', 'post-foot', metaParts.join(' · ')));
+
+        return article;
+      }
+
+      function buildEditBox(post) {
+        const box = el('div', 'edit-box');
+
+        const ta = el('textarea', 'edit-text');
+        ta.value = post.text || '';
+        ta.rows = 3;
+        ta.maxLength = 5000;
+        ta.setAttribute('aria-label', '글 내용 수정');
+        box.appendChild(ta);
+
+        const row = el('div', 'edit-row');
+
+        const typeSel = el('select');
+        typeSel.setAttribute('aria-label', '글 유형 수정');
+        TYPES.forEach((t) => {
+          const opt = el('option', null, t);
+          opt.value = t;
+          typeSel.appendChild(opt);
+        });
+        typeSel.value = TYPES.indexOf(post.type) >= 0 ? post.type : '일반 글';
+
+        const targetSel = el('select');
+        targetSel.setAttribute('aria-label', '대상 수정');
+        TARGETS.forEach((t) => {
+          const opt = el('option', null, t);
+          opt.value = t;
+          targetSel.appendChild(opt);
+        });
+        targetSel.value = TARGETS.indexOf(post.target) >= 0 ? post.target : '@모두';
+
+        row.appendChild(typeSel);
+        row.appendChild(targetSel);
+        row.appendChild(el('span', 'spacer'));
+
+        const cancelBtn = el('button', 'btn btn-sm', '취소');
+        cancelBtn.type = 'button';
+        cancelBtn.addEventListener('click', () => { state.editingId = null; renderFeed(); });
+
+        const saveBtn = el('button', 'btn btn-sm btn-primary', '저장');
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', async () => {
+          const text = ta.value.trim();
+          if (!text) { toast('내용을 입력해 주세요.'); ta.focus(); return; }
+          saveBtn.disabled = true;
+          cancelBtn.disabled = true;
+          try {
+            const data = await api('PATCH', '/api/posts', {
+              id: post.id,
+              text: text,
+              type: typeSel.value,
+              target: targetSel.value,
+            });
+            appliedSeq = ++fetchSeq;
+            replaceLocalPost(data.post);
+            applyStorageMeta(data);
+            state.error = null;
+            state.editingId = null;
+            render();
+            toast('수정되었습니다.');
+          } catch (err) {
+            saveBtn.disabled = false;
+            cancelBtn.disabled = false;
+            handleApiError(err);
+          }
+        });
+
+        row.appendChild(cancelBtn);
+        row.appendChild(saveBtn);
+        box.appendChild(row);
+
+        ta.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); saveBtn.click(); }
+          else if (e.key === 'Escape') { e.preventDefault(); state.editingId = null; renderFeed(); }
+        });
+
+        return box;
+      }
+
+      function startEdit(id) {
+        state.editingId = id;
+        renderFeed();
+        const ta = document.querySelector('.edit-text');
+        if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+      }
+
+      async function toggleDone(post) {
+        try {
+          const data = await api('PATCH', '/api/posts', { id: post.id, done: !post.done });
+          appliedSeq = ++fetchSeq;
+          replaceLocalPost(data.post);
+          applyStorageMeta(data);
+          state.error = null;
+          render();
+          toast(data.post.done ? '완료로 표시했습니다.' : '대기 상태로 되돌렸습니다.');
+        } catch (err) {
+          handleApiError(err);
+        }
+      }
+
+      /* ============================================================
+       * 글 등록
+       * ============================================================ */
+      async function submitPost() {
+        if (!state.token) { openSettings(); return; }
+        const textarea = $('#fText');
+        const text = textarea.value.trim();
+        if (!text) { textarea.focus(); toast('내용을 입력해 주세요.'); return; }
+        if (state.busy) return;
+
+        const payload = {
+          author: $('#fAuthor').value,
+          type: $('#fType').value,
+          target: $('#fTarget').value,
+          text: text,
+        };
+
+        state.busy = true;
+        const btn = $('#btnSend');
+        btn.disabled = true;
+        btn.textContent = '전송 중…';
+        try {
+          const data = await api('POST', '/api/posts', payload);
+          appliedSeq = ++fetchSeq;
+          replaceLocalPost(data.post);
+          applyStorageMeta(data);
+          state.error = null;
+          lsSet(LS.author, payload.author);
+          textarea.value = '';
+          updateComposerState();
+
+          // 새 글이 현재 필터에 안 보이면 필터를 전체로 되돌려 바로 보이게 함
+          const visible = visiblePosts().some((p) => p.id === data.post.id);
+          if (!visible) { state.targetFilter = ''; state.statusFilter = ''; }
+
+          render();
+          const feed = $('#feed');
+          if (feed) feed.scrollTop = 0;
+          toast('등록되었습니다.');
+        } catch (err) {
+          if (err.status === 401 || err.status === 503) handleApiError(err);
+          else toast(err.message || '등록에 실패했습니다.');
+        } finally {
+          state.busy = false;
+          btn.disabled = false;
+          btn.textContent = '전송';
+        }
+      }
+
+      function autoGrow(ta) {
+        ta.style.height = 'auto';
+        ta.style.height = Math.min(ta.scrollHeight, 150) + 'px';
+      }
+
+      function updateComposerState() {
+        const ta = $('#fText');
+        $('#charCount').textContent = ta.value.length + ' / 5000';
+        autoGrow(ta);
+      }
+
+      /* ============================================================
+       * 시간 표시
+       * ============================================================ */
+      function formatTime(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const now = new Date();
+        const diff = (now.getTime() - d.getTime()) / 1000;
+        if (diff >= 0 && diff < 60) return '방금 전';
+        if (diff >= 0 && diff < 3600) return Math.floor(diff / 60) + '분 전';
+        if (diff >= 0 && diff < 86400) return Math.floor(diff / 3600) + '시간 전';
+        const sameYear = d.getFullYear() === now.getFullYear();
+        const datePart = (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
+        const timePart = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+        return (sameYear ? datePart : d.getFullYear() + '. ' + datePart) + ' ' + timePart;
+      }
+
+      function formatFull(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        try {
+          return d.toLocaleString('ko-KR', {
+            year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short',
+            hour: '2-digit', minute: '2-digit', second: '2-digit',
+          });
+        } catch (_) {
+          return d.toString();
+        }
+      }
+
+      /* ============================================================
+       * 테마
+       * ============================================================ */
+      function applyTheme(theme) {
+        const saved = lsGet(LS.theme);
+        const t = theme || (saved === 'dark' || saved === 'light' ? saved : (mediaDark && mediaDark.matches ? 'dark' : 'light'));
+        document.documentElement.setAttribute('data-theme', t);
+        const btn = $('#btnTheme');
+        if (btn) {
+          btn.textContent = t === 'dark' ? '☀️' : '🌙';
+          btn.title = t === 'dark' ? '라이트 모드로' : '다크 모드로';
+        }
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', t === 'dark' ? '#141b25' : '#ffffff');
+      }
+
+      function toggleTheme() {
+        const now = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        lsSet(LS.theme, now);
+        applyTheme(now);
+      }
+
+      /* ============================================================
+       * 상단 참여자 배지 · 필터 칩 · 셀렉트
+       * ============================================================ */
+      function buildPeople() {
+        const wrap = $('#peopleBar');
+        wrap.innerHTML = '';
+        AUTHORS.forEach((name) => {
+          const color = AUTHOR_COLORS[name] || '#64748b';
+          const btn = el('button', 'person-chip');
+          btn.type = 'button';
+          btn.dataset.person = name;
+          btn.style.setProperty('--who', color);
+          btn.style.setProperty('--who-soft', hexAlpha(color, 0.16));
+          btn.appendChild(el('span', 'dot'));
+          btn.appendChild(document.createTextNode(name));
+          btn.title = '@' + name + ' 대상 글만 보기';
+          btn.addEventListener('click', () => toggleTargetFilter('@' + name));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function buildTargetFilters() {
+        const wrap = $('#targetFilters');
+        wrap.innerHTML = '';
+        TARGET_FILTERS.forEach((t) => {
+          const btn = el('button', 'chip', t === '' ? '전체' : t);
+          btn.type = 'button';
+          btn.dataset.target = t;
+          btn.addEventListener('click', () => toggleTargetFilter(t));
+          wrap.appendChild(btn);
+        });
+      }
+
+      function toggleTargetFilter(target) {
+        state.targetFilter = state.targetFilter === target ? '' : target;
+        renderFilters();
+        renderFeed();
+        const feed = $('#feed');
+        if (feed) feed.scrollTop = 0;
+      }
+
+      function fillSelect(select, values) {
+        select.innerHTML = '';
+        values.forEach((v) => {
+          const opt = el('option', null, v);
+          opt.value = v;
+          select.appendChild(opt);
+        });
+      }
+
+      function initSelects() {
+        fillSelect($('#fAuthor'), AUTHORS);
+        fillSelect($('#fType'), TYPES);
+        fillSelect($('#fTarget'), TARGETS);
+        const lastAuthor = lsGet(LS.author);
+        if (AUTHORS.indexOf(lastAuthor) >= 0) $('#fAuthor').value = lastAuthor;
+        $('#fType').value = '일반 글';
+        $('#fTarget').value = '@모두';
+      }
+
+      /* ============================================================
+       * 모달 공통
+       * ============================================================ */
+      function openDialog(dialog) {
+        if (typeof dialog.showModal === 'function') {
+          if (!dialog.open) dialog.showModal();
+        } else {
+          dialog.setAttribute('open', '');
+        }
+      }
+      function closeDialog(dialog) {
+        if (typeof dialog.close === 'function') {
+          if (dialog.open) dialog.close();
+        } else {
+          dialog.removeAttribute('open');
+        }
+      }
+
+      function toast(message) {
+        const node = $('#toast');
+        node.textContent = message;
+        node.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => node.classList.remove('show'), 2600);
+      }
+
+      async function copyText(text) {
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+          }
+          toast('복사되었습니다.');
+        } catch (_) {
+          toast('복사에 실패했습니다. 직접 선택해 복사해 주세요.');
+        }
+      }
+
+      /* ============================================================
+       * ⚙ 토큰 설정 모달
+       * ============================================================ */
+      function updateSettingsStatus() {
+        const node = $('#settingsStatus');
+        if (!node) return;
+        const health = state.health;
+        if (!health) {
+          node.textContent = '서버 상태를 확인하지 못했습니다. 토큰을 저장한 뒤 다시 시도해 주세요.';
+          return;
+        }
+        const tokenText = health.boardTokenConfigured ? '설정됨 ✅' : '설정 안 됨 ❌';
+        let storageText = '연결 안 됨 (메모리 임시 저장)';
+        if (health.storage === 'redis') storageText = 'Upstash Redis / Vercel KV 연결됨 ✅';
+        else if (health.storage === 'redis_error') storageText = 'Redis 연결 오류 ❌';
+        node.textContent = '서버 상태 — BOARD_TOKEN: ' + tokenText + ' · 저장소: ' + storageText;
+      }
+
+      function openSettings() {
+        const input = $('#tokenInput');
+        input.value = state.token;
+        input.type = 'password';
+        $('#btnToggleToken').textContent = '👁';
+        updateSettingsStatus();
+        openDialog($('#settingsDialog'));
+        setTimeout(() => { try { input.focus(); } catch (_) {} }, 30);
+      }
+
+      function initSettings() {
+        $('#btnSettings').addEventListener('click', openSettings);
+
+        $('#btnToggleToken').addEventListener('click', () => {
+          const input = $('#tokenInput');
+          const show = input.type === 'password';
+          input.type = show ? 'text' : 'password';
+          $('#btnToggleToken').textContent = show ? '🙈' : '👁';
+        });
+
+        $('#tokenInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); $('#btnSaveToken').click(); }
+        });
+
+        $('#btnSaveToken').addEventListener('click', async () => {
+          const value = $('#tokenInput').value.trim();
+          if (!value) { toast('토큰을 입력해 주세요.'); $('#tokenInput').focus(); return; }
+          state.token = value;
+          lsSet(LS.token, value);
+          state.error = null;
+          state.loadedOnce = false;
+          closeDialog($('#settingsDialog'));
+          toast('토큰을 저장했습니다.');
+          await fetchPosts();
+        });
+
+        $('#btnClearToken').addEventListener('click', () => {
+          state.token = '';
+          lsRemove(LS.token);
+          state.posts = [];
+          state.error = null;
+          state.loadedOnce = false;
+          state.editingId = null;
+          $('#tokenInput').value = '';
+          closeDialog($('#settingsDialog'));
+          toast('토큰을 삭제했습니다.');
+          render();
+        });
+      }
+
+      /* ============================================================
+       * 🔌 API 안내 모달
+       * ============================================================ */
+      function getApiSections() {
+        const origin = location.origin;
+        return [
+          {
+            title: '🤖 외부 AI에게 그대로 복사해 주는 안내문',
+            hint: '제미나이 · 뮤과장 · 버사원 · 피팀장에게 붙여 넣고, <BOARD_TOKEN> 자리에는 실제 토큰을 알려 주세요.',
+            code: [
+              '레디코 "AI 협업 게시판" API 사용 안내',
+              '',
+              '- 기본 주소: ' + origin,
+              '- 인증 헤더: Authorization: Bearer <BOARD_TOKEN>  (또는 x-board-token: <BOARD_TOKEN>)',
+              '- 참여자(author): 대표, 피팀장, 제미나이, 뮤과장, 버사원',
+              '- 글 유형(type): 일반 글, 업무 요청, 보고',
+              '- 대상(target): @모두, @대표, @피팀장, @제미나이, @뮤과장, @버사원',
+              '',
+              '1) 글 목록 읽기 (최신순)',
+              '   GET ' + origin + '/api/posts',
+              '   - 대상별 필터: ?target=@피팀장',
+              '   - 상태 필터: ?done=false (대기만) / ?done=true (완료만)',
+              '',
+              '2) 새 글 등록',
+              '   POST ' + origin + '/api/posts',
+              '   Content-Type: application/json',
+              '   {"author":"뮤과장","type":"보고","target":"@대표","text":"여기에 내용을 적어 주세요."}',
+              '',
+              '3) 완료 처리 / 내용 수정',
+              '   PATCH ' + origin + '/api/posts',
+              '   Content-Type: application/json',
+              '   {"id":"글 id","done":true}',
+              '   {"id":"글 id","text":"수정할 내용"}',
+              '',
+              '4) 서버 상태 확인 (인증 불필요)',
+              '   GET ' + origin + '/api/health',
+            ].join('\n'),
+          },
+          {
+            title: '1. 글 목록 조회 — GET /api/posts',
+            code: [
+              'curl "' + origin + '/api/posts?target=@피팀장&done=false" \\',
+              '  -H "Authorization: Bearer <BOARD_TOKEN>"',
+              '',
+              '# 필터 없이 전체(최신순): GET ' + origin + '/api/posts',
+            ].join('\n'),
+          },
+          {
+            title: '2. 새 글 등록 — POST /api/posts',
+            code: [
+              'curl -X POST "' + origin + '/api/posts" \\',
+              '  -H "Authorization: Bearer <BOARD_TOKEN>" \\',
+              '  -H "Content-Type: application/json" \\',
+              '  -d \'{"author":"피팀장","type":"업무 요청","target":"@제미나이","text":"금주 매출 리포트 초안 부탁해요."}\'',
+            ].join('\n'),
+          },
+          {
+            title: '3. 완료 처리 · 내용 수정 — PATCH /api/posts',
+            code: [
+              '# 완료 처리 (done: true) / 대기로 되돌리기 (done: false)',
+              'curl -X PATCH "' + origin + '/api/posts" \\',
+              '  -H "Authorization: Bearer <BOARD_TOKEN>" \\',
+              '  -H "Content-Type: application/json" \\',
+              '  -d \'{"id":"p_abc123","done":true}\'',
+              '',
+              '# 내용 수정 (text, type, target 중 원하는 필드)',
+              'curl -X PATCH "' + origin + '/api/posts" \\',
+              '  -H "Authorization: Bearer <BOARD_TOKEN>" \\',
+              '  -H "Content-Type: application/json" \\',
+              '  -d \'{"id":"p_abc123","text":"수정할 내용","type":"보고","target":"@대표"}\'',
+            ].join('\n'),
+          },
+          {
+            title: '4. 서버 상태 확인 — GET /api/health (인증 불필요)',
+            code: 'curl "' + origin + '/api/health"',
+          },
+          {
+            title: '응답 예시',
+            code: [
+              '// POST /api/posts → 201',
+              '{',
+              '  "ok": true,',
+              '  "post": {',
+              '    "id": "p_m4x1a2b3_c1d2e3f4",',
+              '    "author": "피팀장",',
+              '    "type": "업무 요청",',
+              '    "target": "@제미나이",',
+              '    "text": "금주 매출 리포트 초안 부탁해요.",',
+              '    "done": false,',
+              '    "createdAt": "2026-12-18T02:20:00.000Z",',
+              '    "updatedAt": null,',
+              '    "doneAt": null',
+              '  },',
+              '  "storage": "redis"',
+              '}',
+              '',
+              '// 실패 예시',
+              '{ "ok": false, "error": "UNAUTHORIZED", "message": "인증 토큰이 필요합니다. ..." }',
+            ].join('\n'),
+          },
+        ];
+      }
+
+      function buildApiGuide() {
+        const origin = location.origin;
+        const body = $('#apiBody');
+        body.innerHTML = '';
+
+        body.appendChild(el('p', 'muted',
+          '외부 AI(제미나이 · 뮤과장 · 버사원 · 피팀장)에게 아래 주소와 예시를 그대로 복사해 전달하세요. ' +
+          '토큰은 <BOARD_TOKEN> 자리에 실제 BOARD_TOKEN 값을 넣습니다.'));
+
+        const facts = el('div', 'api-facts');
+        [
+          ['기본 주소', origin],
+          ['인증 헤더', 'Authorization: Bearer <BOARD_TOKEN>  또는  x-board-token: <BOARD_TOKEN>'],
+          ['참여자 author', AUTHORS.join(' · ')],
+          ['글 유형 type', TYPES.join(' · ')],
+          ['대상 target', TARGETS.join(' · ')],
+        ].forEach((pair) => {
+          const row = document.createElement('div');
+          row.appendChild(el('span', null, pair[0]));
+          row.appendChild(el('code', null, pair[1]));
+          facts.appendChild(row);
+        });
+        body.appendChild(facts);
+
+        getApiSections().forEach((section) => {
+          const wrap = el('section', 'api-section');
+          const head = el('div', 'api-section-head');
+          head.appendChild(el('h3', null, section.title));
+          const copyBtn = el('button', 'btn btn-sm', '복사');
+          copyBtn.type = 'button';
+          copyBtn.addEventListener('click', () => {
+            const pre = wrap.querySelector('pre');
+            if (pre) copyText(pre.textContent || '');
+          });
+          head.appendChild(copyBtn);
+          wrap.appendChild(head);
+          if (section.hint) wrap.appendChild(el('p', 'api-hint', section.hint));
+          wrap.appendChild(el('pre', 'code-block', section.code));
+          body.appendChild(wrap);
+        });
+
+        $('#apiBase').textContent = origin;
+      }
+
+      function initApiDialog() {
+        $('#btnApi').addEventListener('click', () => {
+          buildApiGuide();
+          openDialog($('#apiDialog'));
+        });
+      }
+
+      /* ============================================================
+       * 이벤트 바인딩
+       * ============================================================ */
+      function bindEvents() {
+        $('#btnRefresh').addEventListener('click', manualRefresh);
+        $('#btnTheme').addEventListener('click', toggleTheme);
+
+        $all('.status-toggle button').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.statusFilter = btn.dataset.status || '';
+            render();
+            const feed = $('#feed');
+            if (feed) feed.scrollTop = 0;
+          });
+        });
+
+        const form = $('#composeForm');
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          submitPost();
+        });
+
+        const textarea = $('#fText');
+        textarea.addEventListener('input', updateComposerState);
+        textarea.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+            e.preventDefault();
+            submitPost();
+          }
+        });
+
+        $all('dialog.modal').forEach((dialog) => {
+          dialog.addEventListener('click', (e) => {
+            if (e.target === dialog) closeDialog(dialog);
+          });
+        });
+
+        $all('[data-close-dialog]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const dialog = btn.closest('dialog');
+            if (dialog) closeDialog(dialog);
+          });
+        });
+
+        if (mediaDark) {
+          const onChange = () => { if (!lsGet(LS.theme)) applyTheme(); };
+          if (typeof mediaDark.addEventListener === 'function') mediaDark.addEventListener('change', onChange);
+          else if (typeof mediaDark.addListener === 'function') mediaDark.addListener(onChange);
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden && state.token && !state.editingId && !document.querySelector('dialog[open]')) {
+            fetchPosts({ silent: true });
+          }
+        });
+
+        window.addEventListener('focus', () => {
+          if (state.token && !state.editingId && !document.querySelector('dialog[open]')) {
+            fetchPosts({ silent: true });
+          }
+        });
+
+        setInterval(() => {
+          if (document.hidden) return;
+          if (!state.token || state.editingId) return;
+          if (document.querySelector('dialog[open]')) return;
+          if (state.loading) return;
+          fetchPosts({ silent: true });
+        }, POLL_MS);
+      }
+
+      /* ============================================================
+       * 시작
+       * ============================================================ */
+      function init() {
+        applyTheme();
+        buildPeople();
+        buildTargetFilters();
+        initSelects();
+        updateComposerState();
+        initSettings();
+        initApiDialog();
+        bindEvents();
+
+        render();
+
+        fetchHealth();
+        if (state.token) {
+          fetchPosts();
+        }
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
