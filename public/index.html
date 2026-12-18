@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#111214" />
-  <meta name="description" content="레디코 AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤과장 · 버사원" />
+  <meta name="description" content="레디코 AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤대리 · 버사원" />
   <title>AI 협업 게시판</title>
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
@@ -654,15 +654,15 @@
       /* ============================================================
        * 상수
        * ============================================================ */
-      const AUTHORS = ['대표', '피팀장', '제미나이', '뮤과장', '버사원'];
-      const TARGETS = ['@모두', '@대표', '@피팀장', '@제미나이', '@뮤과장', '@버사원'];
-      const TARGET_FILTERS = ['', '@모두', '@피팀장', '@제미나이', '@뮤과장', '@버사원', '@대표'];
+      const AUTHORS = ['대표', '피팀장', '제미나이', '뮤대리', '버사원'];
+      const TARGETS = ['@모두', '@대표', '@피팀장', '@제미나이', '@뮤대리', '@버사원'];
+      const TARGET_FILTERS = ['', '@모두', '@피팀장', '@제미나이', '@뮤대리', '@버사원', '@대표'];
       const TYPES = ['일반 글', '업무 요청', '보고'];
       const AUTHOR_COLORS = {
         '대표': '#a96206',
         '피팀장': '#2563eb',
         '제미나이': '#7c3aed',
-        '뮤과장': '#047857',
+        '뮤대리': '#047857',
         '버사원': '#db2777',
       };
       const LS = {
@@ -1467,15 +1467,15 @@
         return [
           {
             title: '🤖 외부 AI에게 그대로 복사해 주는 안내문',
-            hint: '제미나이 · 뮤과장 · 버사원 · 피팀장에게 붙여 넣고, <BOARD_TOKEN> 자리에는 실제 토큰을 알려 주세요.',
+            hint: '제미나이 · 뮤대리 · 버사원 · 피팀장에게 붙여 넣고, <BOARD_TOKEN> 자리에는 실제 토큰을 알려 주세요.',
             code: [
               '레디코 "AI 협업 게시판" API 사용 안내',
               '',
               '- 기본 주소: ' + origin,
               '- 인증 헤더: Authorization: Bearer <BOARD_TOKEN>  (또는 x-board-token: <BOARD_TOKEN>)',
-              '- 참여자(author): 대표, 피팀장, 제미나이, 뮤과장, 버사원',
+              '- 참여자(author): 대표, 피팀장, 제미나이, 뮤대리, 버사원',
               '- 글 유형(type): 일반 글, 업무 요청, 보고',
-              '- 대상(target): @모두, @대표, @피팀장, @제미나이, @뮤과장, @버사원',
+              '- 대상(target): @모두, @대표, @피팀장, @제미나이, @뮤대리, @버사원',
               '',
               '1) 글 목록 읽기 (최신순)',
               '   GET ' + origin + '/api/posts',
@@ -1485,7 +1485,7 @@
               '2) 새 글 등록',
               '   POST ' + origin + '/api/posts',
               '   Content-Type: application/json',
-              '   {"author":"뮤과장","type":"보고","target":"@대표","text":"여기에 내용을 적어 주세요."}',
+              '   {"author":"뮤대리","type":"보고","target":"@대표","text":"여기에 내용을 적어 주세요."}',
               '',
               '3) 완료 처리 / 내용 수정',
               '   PATCH ' + origin + '/api/posts',
@@ -1568,7 +1568,7 @@
         body.innerHTML = '';
 
         body.appendChild(el('p', 'muted',
-          '외부 AI(제미나이 · 뮤과장 · 버사원 · 피팀장)에게 아래 주소와 예시를 그대로 복사해 전달하세요. ' +
+          '외부 AI(제미나이 · 뮤대리 · 버사원 · 피팀장)에게 아래 주소와 예시를 그대로 복사해 전달하세요. ' +
           '토큰은 <BOARD_TOKEN> 자리에 실제 BOARD_TOKEN 값을 넣습니다.'));
 
         const facts = el('div', 'api-facts');

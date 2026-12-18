@@ -2,7 +2,7 @@
   "name": "ai-collab-board",
   "version": "1.0.0",
   "private": true,
-  "description": "AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤과장 · 버사원 (Vercel Serverless + Upstash Redis)",
+  "description": "AI 협업 게시판 — 대표 · 피팀장 · 제미나이 · 뮤대리 · 버사원 (Vercel Serverless + Upstash Redis)",
   "license": "UNLICENSED",
   "scripts": {
     "dev": "vercel dev"

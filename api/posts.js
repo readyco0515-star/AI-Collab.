@@ -22,9 +22,13 @@
 
 const crypto = require('crypto');
 
-const AUTHORS = ['대표', '피팀장', '제미나이', '뮤과장', '버사원'];
-const TARGETS = ['@모두', '@대표', '@피팀장', '@제미나이', '@뮤과장', '@버사원'];
+const AUTHORS = ['대표', '피팀장', '제미나이', '뮤대리', '버사원'];
+const TARGETS = ['@모두', '@대표', '@피팀장', '@제미나이', '@뮤대리', '@버사원'];
 const TYPES = ['일반 글', '업무 요청', '보고'];
+
+/* 호칭 변경(뮤과장 → 뮤대리) 전에 저장된 글·요청과의 호환을 위한 별칭 */
+const AUTHOR_ALIASES = { '뮤과장': '뮤대리' };
+const TARGET_ALIASES = { '@뮤과장': '@뮤대리' };
 
 const POSTS_KEY = 'ai-collab:posts';
 const MAX_TEXT_LENGTH = 5000;
@@ -194,9 +198,9 @@ function hashPairsToPosts(result) {
 }
 
 async function loadAllPosts(redis) {
-  if (!redis) return memoryPosts.map((p) => Object.assign({}, p));
+  if (!redis) return memoryPosts.map((p) => normalizePost(Object.assign({}, p)));
   const data = await redisCommand(redis, ['HGETALL', POSTS_KEY]);
-  return hashPairsToPosts(data.result);
+  return hashPairsToPosts(data.result).map(normalizePost);
 }
 
 async function loadPost(redis, id) {
@@ -208,7 +212,7 @@ async function loadPost(redis, id) {
   if (data.result == null) return null;
   try {
     const post = typeof data.result === 'string' ? JSON.parse(data.result) : data.result;
-    return post && post.id ? post : null;
+    return post && post.id ? normalizePost(post) : null;
   } catch (_) {
     return null;
   }
@@ -232,12 +236,28 @@ function newId() {
   return 'p_' + Date.now().toString(36) + '_' + crypto.randomBytes(4).toString('hex');
 }
 
+function normalizeAuthor(value) {
+  if (typeof value !== 'string') return '';
+  const author = value.trim();
+  return AUTHOR_ALIASES[author] || author;
+}
+
 function normalizeTarget(value) {
   if (typeof value !== 'string') return '';
   let target = value.trim().replace(/\s+/g, '');
   if (!target) return '';
   if (!target.startsWith('@')) target = '@' + target;
+  if (TARGET_ALIASES[target]) target = TARGET_ALIASES[target];
   return target;
+}
+
+/** 저장된 글의 이전 호칭(뮤과장 등)을 현재 호칭(뮤대리)으로 맞춰 읽습니다. */
+function normalizePost(post) {
+  if (!post || typeof post !== 'object') return post;
+  const author = normalizeAuthor(post.author);
+  const target = normalizeTarget(post.target);
+  if (author === post.author && target === post.target) return post;
+  return Object.assign({}, post, { author: author || post.author, target: target || post.target });
 }
 
 function normalizeType(value) {
@@ -367,7 +387,7 @@ module.exports = async function handler(req, res) {
       const body = parseBody(req);
       const errors = {};
 
-      const author = typeof body.author === 'string' ? body.author.trim() : '';
+      const author = normalizeAuthor(body.author);
       if (!author) errors.author = `작성자(author)를 입력해 주세요. 가능한 값: ${AUTHORS.join(', ')}`;
       else if (!AUTHORS.includes(author)) errors.author = `참여자가 아닙니다. 가능한 값: ${AUTHORS.join(', ')}`;
 
@@ -475,7 +495,7 @@ module.exports = async function handler(req, res) {
       }
 
       if (has(body, 'author')) {
-        const a = typeof body.author === 'string' ? body.author.trim() : '';
+        const a = normalizeAuthor(body.author);
         if (!AUTHORS.includes(a)) errors.author = `참여자가 아닙니다. 가능한 값: ${AUTHORS.join(', ')}`;
         else nextAuthor = a;
       }
